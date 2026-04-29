@@ -231,7 +231,7 @@ def export_subscription_report_csv():
         download_name=f'subscription_report_{datetime.now().strftime("%Y%m%d_%H%M%S")}.csv'
     )
 
-
+#testin sync
 @export_bp.route('/admin/export/analytics-report-pdf', methods=['GET'])
 @admin_required
 def export_analytics_report_pdf():
