@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIM Registration System - Register Your SIM Today</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .hero {
+            text-align: center;
+            padding: 4rem 2rem;
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(59, 130, 246, 0.05) 100%);
+            border-radius: 12px;
+            margin-bottom: 3rem;
+        }
+
+        .hero h1 {
+            font-size: 3rem;
+            font-weight: bold;
+            color: var(--primary-light);
+            margin-bottom: 1rem;
+        }
+
+        .hero p {
+            font-size: 1.25rem;
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            margin: 3rem 0;
+        }
+
+        .feature-box {
+            background: rgba(30, 41, 59, 0.8);
+            padding: 2rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .feature-box:hover {
+            border-color: var(--primary);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(37, 99, 235, 0.2);
+        }
+
+        .feature-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .feature-box h3 {
+            color: var(--primary-light);
+            margin-bottom: 1rem;
+            border: none;
+        }
+
+        .feature-box p {
+            color: var(--text-muted);
+            line-height: 1.8;
+        }
+
+        .steps {
+            background: rgba(30, 41, 59, 0.8);
+            padding: 3rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            margin: 3rem 0;
+        }
+
+        .steps h2 {
+            text-align: center;
+            color: var(--primary-light);
+            margin-bottom: 2rem;
+        }
+
+        .steps-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+        }
+
+        .step {
+            text-align: center;
+            position: relative;
+        }
+
+        .step-number {
+            width: 50px;
+            height: 50px;
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin: 0 auto 1rem;
+        }
+
+        .step h3 {
+            color: var(--text);
+            margin: 0;
+            border: none;
+        }
+
+        .step p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        footer {
+            background: rgba(15, 23, 42, 0.95);
+            border-top: 1px solid var(--border);
+            padding: 2rem;
+            margin-top: 4rem;
+            text-align: center;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav>
+        <div class="container">
+            <div class="flex-between">
+                <div class="logo">🔷 SIM Registry</div>
+                <div class="nav-links">
+                    <a href="/register" class="btn btn-secondary btn-sm">Register</a>
+                    <a href="/login" class="btn btn-primary btn-sm">Login</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <div class="page-container">
+        <div class="container">
+            <div class="hero">
+                <h1>Fast & Secure SIM Registration</h1>
+                <p>Register your SIM quickly with our trusted telecom partners</p>
+                <div class="hero-buttons">
+                    <a href="/register" class="btn btn-primary btn-lg">Get Started</a>
+                    <a href="/login" class="btn btn-secondary btn-lg">Already Registered?</a>
+                </div>
+            </div>
+
+            <!-- Features -->
+            <div class="features-grid">
+                <div class="feature-box">
+                    <div class="feature-icon">⚡</div>
+                    <h3>Quick Process</h3>
+                    <p>Complete your SIM registration in minutes with our simple and straightforward process.</p>
+                </div>
+                <div class="feature-box">
+                    <div class="feature-icon">🔒</div>
+                    <h3>Secure & Safe</h3>
+                    <p>Your data is encrypted and protected with the highest security standards.</p>
+                </div>
+                <div class="feature-box">
+                    <div class="feature-icon">📱</div>
+                    <h3>All Networks</h3>
+                    <p>Register SIMs for all major telecom networks in one place.</p>
+                </div>
+                <div class="feature-box">
+                    <div class="feature-icon">👥</div>
+                    <h3>Agent Support</h3>
+                    <p>Our trained agents are ready to assist you throughout the process.</p>
+                </div>
+                <div class="feature-box">
+                    <div class="feature-icon">📊</div>
+                    <h3>Real-time Tracking</h3>
+                    <p>Track your SIM registration status in real-time from your dashboard.</p>
+                </div>
+                <div class="feature-box">
+                    <div class="feature-icon">💡</div>
+                    <h3>24/7 Available</h3>
+                    <p>Our system is available round the clock for your convenience.</p>
+                </div>
+            </div>
+
+            <!-- How It Works -->
+            <div class="steps">
+                <h2>How It Works</h2>
+                <div class="steps-container">
+                    <div class="step">
+                        <div class="step-number">1</div>
+                        <h3>Register Account</h3>
+                        <p>Create your account with your NIDA and personal details</p>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">2</div>
+                        <h3>Generate QR</h3>
+                        <p>Generate your unique QR code from your dashboard</p>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">3</div>
+                        <h3>Meet Agent</h3>
+                        <p>Visit an agent and show them your QR code</p>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">4</div>
+                        <h3>Provide SIM</h3>
+                        <p>Provide your SIM card to the agent for registration</p>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">5</div>
+                        <h3>Get Confirmation</h3>
+                        <p>Receive instant confirmation when your SIM is approved</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <p>&copy; 2024 SIM Registration System. All rights reserved.</p>
+            <p>Need help? Contact our support team at support@simregistry.tz</p>
+        </div>
+    </footer>
+</body>
+</html>

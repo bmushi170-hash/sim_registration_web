@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - SIM Registration</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav>
+        <div class="container">
+            <div class="flex-between">
+                <div class="logo">🔷 SIM Registry - Admin</div>
+                <div class="nav-links">
+                    <span id="userGreeting" class="text-muted"></span>
+                    <button onclick="logout()" class="btn btn-danger btn-sm">Logout</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="page-container">
+        <div class="container">
+            <!-- Header -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <div>
+                        <h1 class="card-title">Admin Dashboard</h1>
+                        <p class="text-muted">System overview and management</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab(event, 'analytics')">Analytics</button>
+                <button class="tab-btn" onclick="switchTab(event, 'agents')">Agents</button>
+                <button class="tab-btn" onclick="switchTab(event, 'history')">SIM History</button>
+            </div>
+
+            <!-- Analytics Tab -->
+            <div id="analytics" class="tab-content active">
+                <!-- System Stats -->
+                <h2 style="color: var(--primary-light); margin-bottom: 1rem;">System Overview</h2>
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-label">Total Agents</div>
+                        <div class="stat-value" id="totalAgents">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Active Agents</div>
+                        <div class="stat-value success" id="activeAgents">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Total Users</div>
+                        <div class="stat-value" id="totalUsers">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Total SIMs</div>
+                        <div class="stat-value" id="totalSIMs">0</div>
+                    </div>
+                </div>
+
+                <!-- SIM Stats -->
+                <h2 style="color: var(--primary-light); margin: 2rem 0 1rem;">SIM Registration Stats</h2>
+                <div class="stats-grid">
+                    <div class="stat-box success">
+                        <div class="stat-label">Approved</div>
+                        <div class="stat-value" id="approvedSIMs">0</div>
+                    </div>
+                    <div class="stat-box danger">
+                        <div class="stat-label">Rejected</div>
+                        <div class="stat-value" id="rejectedSIMs">0</div>
+                    </div>
+                    <div class="stat-box warning">
+                        <div class="stat-label">Pending</div>
+                        <div class="stat-value" id="pendingSIMs">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Success Rate</div>
+                        <div class="stat-value" id="successRate">0%</div>
+                    </div>
+                </div>
+
+                <!-- Network Stats -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Performance by Network</h3>
+                    </div>
+                    <div class="card-body">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Network</th>
+                                    <th>Total SIMs</th>
+                                    <th>Approved</th>
+                                    <th>Success Rate</th>
+                                </tr>
+                            </thead>
+                            <tbody id="networkStats">
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Agents Tab -->
+            <div id="agents" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Agent Management</h3>
+                        <button onclick="showCreateAgent()" class="btn btn-primary btn-sm">+ Create Agent</button>
+                    </div>
+                    <div class="card-body">
+                        <!-- Create Agent Form -->
+                        <div id="createAgentForm" style="display: none; margin-bottom: 2rem; padding: 1rem; background: rgba(255,255,255,0.05); border-radius: 8px;">
+                            <h4>Create New Agent</h4>
+                            <form id="agentForm">
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                                    <input type="text" id="agentName" placeholder="Full Name" required>
+                                    <input type="text" id="agentNida" placeholder="NIDA" required>
+                                    <input type="password" id="agentPassword" placeholder="Password" required>
+                                    <select id="agentNetwork" required>
+                                        <option value="">Select Network</option>
+                                        <option value="vodacom">Vodacom</option>
+                                        <option value="airtel">Airtel</option>
+                                        <option value="tigo">Tigo</option>
+                                        <option value="halotel">Halotel</option>
+                                    </select>
+                                </div>
+                                <div style="margin-top: 1rem; display: flex; gap: 1rem;">
+                                    <button type="submit" class="btn btn-success">Create</button>
+                                    <button type="button" onclick="hideCreateAgent()" class="btn btn-secondary">Cancel</button>
+                                </div>
+                            </form>
+                            <div id="agentMessage"></div>
+                        </div>
+
+                        <!-- Agents List -->
+                        <div id="agentsList">
+                            <div class="loading">
+                                <div class="spinner"></div>
+                                Loading agents...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SIM History Tab -->
+            <div id="history" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title">SIM Registration History</h3>
+                        </div>
+                        <div style="display: flex; gap: 1rem;">
+                            <button onclick="exportSIMHistoryCSV()" class="btn btn-primary btn-sm">📥 Download CSV</button>
+                            <button onclick="exportSIMHistoryPDF()" class="btn btn-primary btn-sm">📄 Download PDF</button>
+                            <button onclick="exportAnalyticsPDF()" class="btn btn-success btn-sm">📊 Full Report</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="simHistory">
+                            <div class="loading">
+                                <div class="spinner"></div>
+                                Loading history...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            loadUserInfo();
+            loadAnalytics();
+            loadAgents();
+            document.getElementById('agentForm').addEventListener('submit', createAgent);
+        });
+
+        function switchTab(e, tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            document.getElementById(tabName).classList.add('active');
+            e.target.classList.add('active');
+
+            if (tabName === 'history') loadSimHistory();
+        }
+
+        async function loadUserInfo() {
+            try {
+                const response = await fetch('/auth/user-info');
+                if (response.ok) {
+                    const data = await response.json();
+                    document.getElementById('userGreeting').textContent = `${data.full_name}`;
+                }
+            } catch (error) {
+                console.error('Error loading user info:', error);
+            }
+        }
+
+        async function loadAnalytics() {
+            try {
+                const response = await fetch('/admin/dashboard-stats');
+                if (response.ok) {
+                    const data = await response.json();
+
+                    // System stats
+                    document.getElementById('totalAgents').textContent = data.agents.total;
+                    document.getElementById('activeAgents').textContent = data.agents.active;
+                    document.getElementById('totalUsers').textContent = data.users.total;
+                    document.getElementById('totalSIMs').textContent = data.sims.total;
+
+                    // SIM stats
+                    document.getElementById('approvedSIMs').textContent = data.sims.approved;
+                    document.getElementById('rejectedSIMs').textContent = data.sims.rejected;
+                    document.getElementById('pendingSIMs').textContent = data.sims.pending;
+                    document.getElementById('successRate').textContent = data.sims.success_rate + '%';
+
+                    // Network stats
+                    const networkHTML = data.network_stats.length > 0 ? data.network_stats.map(net => `
+                        <tr>
+                            <td><strong>${net.network}</strong></td>
+                            <td>${net.total}</td>
+                            <td>${net.approved}</td>
+                            <td>${net.total > 0 ? Math.round((net.approved / net.total) * 100) : 0}%</td>
+                        </tr>
+                    `).join('') : '<tr><td colspan="4" class="text-center text-muted">No data</td></tr>';
+                    document.getElementById('networkStats').innerHTML = networkHTML;
+                }
+            } catch (error) {
+                console.error('Error loading analytics:', error);
+            }
+        }
+
+        async function loadAgents() {
+            try {
+                const response = await fetch('/admin/agents');
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    const agentsHTML = data.agents.length > 0 ? `
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>NIDA</th>
+                                    <th>Network</th>
+                                    <th>SIMs</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${data.agents.map(agent => `
+                                    <tr>
+                                        <td><strong>${agent.name}</strong></td>
+                                        <td><code>${agent.nida}</code></td>
+                                        <td>${agent.network || 'N/A'}</td>
+                                        <td>${agent.total_sims}</td>
+                                        <td><span class="badge ${agent.is_active ? 'badge-success' : 'badge-danger'}">${agent.is_active ? 'Active' : 'Inactive'}</span></td>
+                                        <td>
+                                            <button onclick="toggleAgent(${agent.id}, ${agent.is_active})" class="btn ${agent.is_active ? 'btn-danger' : 'btn-success'} btn-sm">Deactivate</button>
+                                            <button onclick="deleteAgent(${agent.id})" class="btn btn-danger btn-sm">Delete</button>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    ` : '<p class="text-muted">No agents</p>';
+                    
+                    document.getElementById('agentsList').innerHTML = agentsHTML;
+                }
+            } catch (error) {
+                console.error('Error loading agents:', error);
+            }
+        }
+
+        async function loadSimHistory() {
+            try {
+                const response = await fetch('/admin/sim-history?per_page=100');
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    const historyHTML = data.sim_history.length > 0 ? `
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>User</th>
+                                    <th>Agent</th>
+                                    <th>Network</th>
+                                    <th>Status</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${data.sim_history.map(sim => `
+                                    <tr>
+                                        <td>${sim.user}</td>
+                                        <td>${sim.agent}</td>
+                                        <td>${sim.network}</td>
+                                        <td><span class="badge badge-${sim.status.toLowerCase()}">${sim.status}</span></td>
+                                        <td>${new Date(sim.created_at).toLocaleDateString()}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    ` : '<p class="text-muted">No history</p>';
+                    
+                    document.getElementById('simHistory').innerHTML = historyHTML;
+                }
+            } catch (error) {
+                console.error('Error loading SIM history:', error);
+            }
+        }
+
+        async function createAgent(e) {
+            e.preventDefault();
+            
+            const messageDiv = document.getElementById('agentMessage');
+            
+            try {
+                const response = await fetch('/admin/create-agent', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        full_name: document.getElementById('agentName').value,
+                        nida_number: document.getElementById('agentNida').value,
+                        password: document.getElementById('agentPassword').value,
+                        network: document.getElementById('agentNetwork').value
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    messageDiv.innerHTML = `<div class="alert alert-success">${data.message}</div>`;
+                    document.getElementById('agentForm').reset();
+                    setTimeout(() => {
+                        hideCreateAgent();
+                        loadAgents();
+                    }, 1500);
+                } else {
+                    messageDiv.innerHTML = `<div class="alert alert-danger">${data.error}</div>`;
+                }
+            } catch (error) {
+                messageDiv.innerHTML = `<div class="alert alert-danger">Error: ${error.message}</div>`;
+            }
+        }
+
+        async function toggleAgent(agentId, isActive) {
+            try {
+                const response = await fetch(`/admin/agent/${agentId}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ is_active: !isActive })
+                });
+
+                if (response.ok) {
+                    loadAgents();
+                }
+            } catch (error) {
+                alert('Error updating agent: ' + error.message);
+            }
+        }
+
+        async function deleteAgent(agentId) {
+            if (confirm('Delete this agent?')) {
+                try {
+                    const response = await fetch(`/admin/agent/${agentId}`, { method: 'DELETE' });
+                    if (response.ok) {
+                        loadAgents();
+                    }
+                } catch (error) {
+                    alert('Error deleting agent: ' + error.message);
+                }
+            }
+        }
+
+        function showCreateAgent() {
+            document.getElementById('createAgentForm').style.display = 'block';
+        }
+
+        function hideCreateAgent() {
+            document.getElementById('createAgentForm').style.display = 'none';
+        }
+
+        async function logout() {
+            try {
+                const response = await fetch('/auth/logout', { method: 'POST' });
+                if (response.ok) {
+                    window.location.href = '/';
+                }
+            } catch (error) {
+                console.error('Error logging out:', error);
+            }
+        }
+
+        function exportSIMHistoryCSV() {
+            window.location.href = '/admin/export/sim-history-csv';
+        }
+
+        function exportSIMHistoryPDF() {
+            window.location.href = '/admin/export/sim-history-pdf';
+        }
+
+        function exportAnalyticsPDF() {
+            window.location.href = '/admin/export/analytics-report-pdf';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent Dashboard - SIM Registration</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://unpkg.com/html5-qrcode"></script>
+</head>
+<body>
+    <nav>
+        <div class="container">
+            <div class="flex-between">
+                <div class="logo">🔷 SIM Registry - Agent</div>
+                <div class="nav-links">
+                    <span id="userGreeting" class="text-muted"></span>
+                    <button onclick="logout()" class="btn btn-danger btn-sm">Logout</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="page-container">
+        <div class="container">
+            <!-- Header -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <div>
+                        <h1 class="card-title">Agent Dashboard</h1>
+                        <p class="text-muted">Manage SIM registrations and track your performance</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab(event, 'dashboard')">Dashboard</button>
+                <button class="tab-btn" onclick="switchTab(event, 'scanner')">Scan QR</button>
+                <button class="tab-btn" onclick="switchTab(event, 'sims')">All SIMs</button>
+                <button class="tab-btn" onclick="window.location.href='/subscription_management'">Subscriptions</button>
+            </div>
+
+            <!-- Dashboard Tab -->
+            <div id="dashboard" class="tab-content active">
+                <!-- Today's Stats -->
+                <h2 style="color: var(--primary-light); margin-bottom: 1rem;">Today's Performance</h2>
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-label">Total Today</div>
+                        <div class="stat-value" id="todayTotal">0</div>
+                    </div>
+                    <div class="stat-box success">
+                        <div class="stat-label">Approved</div>
+                        <div class="stat-value" id="todayApproved">0</div>
+                    </div>
+                    <div class="stat-box danger">
+                        <div class="stat-label">Rejected</div>
+                        <div class="stat-value" id="todayRejected">0</div>
+                    </div>
+                    <div class="stat-box warning">
+                        <div class="stat-label">Pending</div>
+                        <div class="stat-value" id="todayPending">0</div>
+                    </div>
+                </div>
+
+                <!-- Overall Stats -->
+                <h2 style="color: var(--primary-light); margin: 2rem 0 1rem;">Overall Statistics</h2>
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-label">Total Registered</div>
+                        <div class="stat-value" id="totalRegistered">0</div>
+                    </div>
+                    <div class="stat-box success">
+                        <div class="stat-label">Total Approved</div>
+                        <div class="stat-value" id="totalApproved">0</div>
+                    </div>
+                    <div class="stat-box danger">
+                        <div class="stat-label">Total Rejected</div>
+                        <div class="stat-value" id="totalRejected">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Success Rate</div>
+                        <div class="stat-value" id="successRate">0%</div>
+                    </div>
+                </div>
+
+                <!-- Network Stats -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Performance by Network</h3>
+                    </div>
+                    <div class="card-body">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Network</th>
+                                    <th>Total</th>
+                                    <th>Approved</th>
+                                    <th>Success Rate</th>
+                                </tr>
+                            </thead>
+                            <tbody id="networkStats">
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Recent SIMs -->
+                <div class="card" style="margin-top: 2rem;">
+                    <div class="card-header">
+                        <h3 class="card-title">Recent Registrations (Last 7 Days)</h3>
+                    </div>
+                    <div class="card-body">
+                        <div id="recentSims">
+                            <div class="loading">
+                                <div class="spinner"></div>
+                                Loading...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scanner Tab -->
+            <div id="scanner" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Scan User QR Code</h3>
+                    </div>
+                    <div class="card-body">
+                        <div style="margin-bottom: 1rem; display: flex; gap: 1rem;">
+                            <button onclick="startScanner()" class="btn btn-primary">Start Scanner</button>
+                        </div>
+                        <div id="reader" style="width: 100%; max-width: 500px; margin: 0 auto;"></div>
+                        <div id="result" style="margin-top: 2rem; padding: 1rem; border: 1px solid #ddd; border-radius: 4px; display: none;">
+                            <h4>User Information</h4>
+                            <p><strong>Name:</strong> <span id="resultName"></span></p>
+                            <p><strong>NIDA:</strong> <span id="resultNida"></span></p>
+                            <div style="margin-top: 1.5rem;">
+                                <label for="sim_serial" style="display: block; margin-bottom: 0.5rem;"><strong>SIM Serial Number:</strong></label>
+                                <input type="text" id="sim_serial" placeholder="Enter SIM Serial" style="width: 100%; padding: 0.5rem; margin-bottom: 1rem; border: 1px solid #ccc; border-radius: 4px;">
+                                <button onclick="submitSim()" class="btn btn-success">Submit SIM</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SIMs Tab -->
+            <div id="sims" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">All SIM Registrations</h3>
+                    </div>
+                    <div class="card-body">
+                        <div style="margin-bottom: 1rem; display: flex; gap: 1rem;">
+                            <select id="statusFilter" onchange="loadSims()" class="w-full" style="max-width: 200px;">
+                                <option value="">All Status</option>
+                                <option value="APPROVED">Approved</option>
+                                <option value="REJECTED">Rejected</option>
+                                <option value="PENDING">Pending</option>
+                            </select>
+                            <select id="networkFilter" onchange="loadSims()" class="w-full" style="max-width: 200px;">
+                                <option value="">All Networks</option>
+                                <option value="vodacom">Vodacom</option>
+                                <option value="airtel">Airtel</option>
+                                <option value="tigo">Tigo</option>
+                                <option value="halotel">Halotel</option>
+                            </select>
+                        </div>
+                        <div id="simsList">
+                            <div class="loading">
+                                <div class="spinner"></div>
+                                Loading...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            loadUserInfo();
+            loadDashboard();
+        });
+
+        function switchTab(e, tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            document.getElementById(tabName).classList.add('active');
+            e.target.classList.add('active');
+
+            if (tabName === 'sims') loadSims();
+        }
+
+        async function loadUserInfo() {
+            try {
+                const response = await fetch('/auth/user-info');
+                if (response.ok) {
+                    const data = await response.json();
+                    document.getElementById('userGreeting').textContent = `${data.full_name}`;
+                }
+            } catch (error) {
+                console.error('Error loading user info:', error);
+            }
+        }
+
+        async function loadDashboard() {
+            try {
+                const response = await fetch('/agent/dashboard');
+                if (response.ok) {
+                    const data = await response.json();
+
+                    // Today's stats
+                    document.getElementById('todayTotal').textContent = data.today.total;
+                    document.getElementById('todayApproved').textContent = data.today.approved;
+                    document.getElementById('todayRejected').textContent = data.today.rejected;
+                    document.getElementById('todayPending').textContent = data.today.pending;
+
+                    // Overall stats
+                    document.getElementById('totalRegistered').textContent = data.total.registered;
+                    document.getElementById('totalApproved').textContent = data.total.approved;
+                    document.getElementById('totalRejected').textContent = data.total.rejected;
+                    document.getElementById('successRate').textContent = data.total.success_rate + '%';
+
+                    // Network stats
+                    const networkHTML = data.network_stats.length > 0 ? data.network_stats.map(net => `
+                        <tr>
+                            <td><strong>${net.network}</strong></td>
+                            <td>${net.total}</td>
+                            <td>${net.approved}</td>
+                            <td>${net.total > 0 ? Math.round((net.approved / net.total) * 100) : 0}%</td>
+                        </tr>
+                    `).join('') : '<tr><td colspan="4" class="text-center text-muted">No data</td></tr>';
+                    document.getElementById('networkStats').innerHTML = networkHTML;
+
+                    // Recent SIMs
+                    const recentHTML = data.recent_sims.length > 0 ? `
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>User</th>
+                                    <th>Network</th>
+                                    <th>Status</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${data.recent_sims.map(sim => `
+                                    <tr>
+                                        <td>${sim.user}</td>
+                                        <td>${sim.network}</td>
+                                        <td><span class="badge badge-${sim.status.toLowerCase()}">${sim.status}</span></td>
+                                        <td>${new Date(sim.created_at).toLocaleDateString()}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    ` : '<p class="text-muted">No recent registrations</p>';
+                    document.getElementById('recentSims').innerHTML = recentHTML;
+                }
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+            }
+        }
+
+        async function loadSims() {
+            const status = document.getElementById('statusFilter').value;
+            const network = document.getElementById('networkFilter').value;
+            
+            let url = '/agent/sims?per_page=100';
+            if (status) url += `&status=${status}`;
+            if (network) url += `&network=${network}`;
+
+            try {
+                const response = await fetch(url);
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    const simsHTML = data.sims.length > 0 ? `
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>User</th>
+                                    <th>SIM Serial</th>
+                                    <th>Network</th>
+                                    <th>Status</th>
+                                    <th>Retries</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${data.sims.map(sim => `
+                                    <tr>
+                                        <td>${sim.user}</td>
+                                        <td><code>${sim.sim_serial.slice(0, 8)}...${sim.sim_serial.slice(-4)}</code></td>
+                                        <td>${sim.network}</td>
+                                        <td><span class="badge badge-${sim.status.toLowerCase()}">${sim.status}</span></td>
+                                        <td>${sim.retry_count}/3</td>
+                                        <td>
+                                            ${sim.status === 'REJECTED' && sim.retry_count < 3 ? `
+                                                <button onclick="retrySIM(${sim.id})" class="btn btn-warning btn-sm">Retry</button>
+                                            ` : '<span class="text-muted">-</span>'}
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    ` : '<p class="text-muted">No SIMs found</p>';
+                    
+                    document.getElementById('simsList').innerHTML = simsHTML;
+                }
+            } catch (error) {
+                console.error('Error loading SIMs:', error);
+            }
+        }
+
+        async function retrySIM(simId) {
+            if (confirm('Retry this SIM registration?')) {
+                try {
+                    const response = await fetch(`/agent/retry-sim/${simId}`, { method: 'POST' });
+                    if (response.ok) {
+                        const data = await response.json();
+                        alert(`Retry ${data.retry_count}: ${data.status}`);
+                        loadSims();
+                    } else {
+                        const data = await response.json();
+                        alert(data.error);
+                    }
+                } catch (error) {
+                    alert('Error retrying SIM: ' + error.message);
+                }
+            }
+        }
+
+        async function logout() {
+            try {
+                const response = await fetch('/auth/logout', { method: 'POST' });
+                if (response.ok) {
+                    window.location.href = '/';
+                }
+            } catch (error) {
+                console.error('Error logging out:', error);
+            }
+        }
+
+        // =================== QR SCANNER FUNCTIONS ===================
+        let preregId = null;
+        let currentScanner = null;
+
+        function startScanner() {
+            // Stop existing scanner if running
+            if (currentScanner) {
+                try {
+                    currentScanner.stop();
+                } catch (e) {
+                    console.log("Previous scanner stopped");
+                }
+            }
+
+            const scanner = new Html5Qrcode("reader");
+            currentScanner = scanner;
+
+            scanner.start(
+                { facingMode: "environment" },
+                { fps: 10, qrbox: 250 },
+                (qr_code) => {
+                    scanner.stop();
+                    currentScanner = null;
+                    fetchUser(qr_code);
+                },
+                (errorMessage) => {
+                    // Properly handle errors
+                    console.error("Scanner error:", errorMessage);
+                }
+            ).catch(error => {
+                alert("Camera Error: " + error.message + "\n\nMake sure you grant camera permission and your device has a camera.");
+                console.error("Scanner start error:", error);
+                currentScanner = null;
+            });
+        }
+
+        function fetchUser(qr_code) {
+            fetch("/agent/scan", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({ qr_code })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    alert("Error: " + data.error);
+                    return;
+                }
+                
+                preregId = data.preregistration_id;
+                document.getElementById("resultName").textContent = data.user.name;
+                document.getElementById("resultNida").textContent = data.user.nida;
+                document.getElementById("result").style.display = "block";
+            })
+            .catch(error => {
+                alert("Error scanning QR: " + error.message);
+            });
+        }
+
+        function submitSim() {
+            const simSerial = document.getElementById("sim_serial").value;
+            
+            if (!simSerial) {
+                alert("Please enter SIM serial number");
+                return;
+            }
+
+            fetch("/agent/register-sim", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({
+                    preregistration_id: preregId,
+                    sim_serial: simSerial
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    alert("Error: " + data.error);
+                } else {
+                    alert(data.message || "SIM submitted successfully");
+                    document.getElementById("sim_serial").value = "";
+                    document.getElementById("result").style.display = "none";
+                    loadDashboard();
+                }
+            })
+            .catch(error => {
+                alert("Error submitting SIM: " + error.message);
+            });
+        }
+    </script>
+</body>
+</html>

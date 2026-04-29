@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Dashboard - SIM Registration</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav>
+        <div class="container">
+            <div class="flex-between">
+                <div class="logo">🔷 SIM Registry</div>
+                <div class="nav-links">
+                    <span id="userGreeting" class="text-muted"></span>
+                    <button onclick="logout()" class="btn btn-danger btn-sm">Logout</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="page-container">
+        <div class="container">
+            <!-- Header -->
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h1 class="card-title">Welcome to Your Dashboard</h1>
+                        <p class="text-muted">Manage your SIM registration requests</p>
+                    </div>
+                    <div>
+                        <button onclick="generateQR()" class="btn btn-primary">
+                            ✓ Generate New QR
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab(event, 'overview')">Overview</button>
+                <button class="tab-btn" onclick="switchTab(event, 'qr')">My QR Code</button>
+                <button class="tab-btn" onclick="switchTab(event, 'history')">SIM History</button>
+                <button class="tab-btn" onclick="switchTab(event, 'notifications')">Notifications</button>
+            </div>
+
+            <!-- Overview Tab -->
+            <div id="overview" class="tab-content active">
+                <!-- Stats -->
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-label">Total SIMs</div>
+                        <div class="stat-value" id="totalSims">0</div>
+                    </div>
+                    <div class="stat-box success">
+                        <div class="stat-label">Approved</div>
+                        <div class="stat-value" id="approvedSims">0</div>
+                    </div>
+                    <div class="stat-box danger">
+                        <div class="stat-label">Rejected</div>
+                        <div class="stat-value" id="rejectedSims">0</div>
+                    </div>
+                    <div class="stat-box warning">
+                        <div class="stat-label">Pending</div>
+                        <div class="stat-value" id="pendingSims">0</div>
+                    </div>
+                </div>
+
+                <!-- Recent SIMs -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Recent SIMs</h3>
+                    </div>
+                    <div class="card-body">
+                        <div id="recentSims" style="min-height: 200px;">
+                            <div class="loading">
+                                <div class="spinner"></div>
+                                Loading...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- QR Code Tab -->
+            <div id="qr" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Your QR Code</h3>
+                    </div>
+                    <div class="card-body text-center">
+                        <div id="qrDisplay" style="min-height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                            <div class="loading">
+                                <div class="spinner"></div>
+                                Loading QR Code...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- History Tab -->
+            <div id="history" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">SIM Registration History</h3>
+                    </div>
+                    <div class="card-body">
+                        <div id="simHistory" style="min-height: 300px;">
+                            <div class="loading">
+                                <div class="spinner"></div>
+                                Loading history...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notifications Tab -->
+            <div id="notifications" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Your Notifications</h3>
+                    </div>
+                    <div class="card-body">
+                        <div id="notificationsList" style="min-height: 300px;">
+                            <div class="loading">
+                                <div class="spinner"></div>
+                                Loading notifications...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadUserInfo();
+            loadDashboard();
+            loadQRCode();
+            loadNotifications();
+        });
+
+        function switchTab(e, tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            e.target.classList.add('active');
+
+            // Reload content if needed
+            if (tabName === 'history') loadSimHistory();
+            if (tabName === 'notifications') loadNotifications();
+        }
+
+        async function loadUserInfo() {
+            try {
+                const response = await fetch('/auth/user-info');
+                if (response.ok) {
+                    const data = await response.json();
+                    document.getElementById('userGreeting').textContent = `Hello, ${data.full_name}`;
+                }
+            } catch (error) {
+                console.error('Error loading user info:', error);
+            }
+        }
+
+        async function loadDashboard() {
+            try {
+                const response = await fetch('/user/dashboard');
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    // Update stats
+                    document.getElementById('totalSims').textContent = data.sims.total;
+                    document.getElementById('approvedSims').textContent = data.sims.approved;
+                    document.getElementById('rejectedSims').textContent = data.sims.rejected;
+                    document.getElementById('pendingSims').textContent = data.sims.pending;
+
+                    // Display recent SIMs
+                    const recentHtml = data.recent_sims.length > 0 ? `
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Network</th>
+                                    <th>Status</th>
+                                    <th>Agent</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${data.recent_sims.map(sim => `
+                                    <tr>
+                                        <td><strong>${sim.network}</strong></td>
+                                        <td><span class="badge badge-${sim.status.toLowerCase()}">${sim.status}</span></td>
+                                        <td>${sim.agent}</td>
+                                        <td>${new Date(sim.created_at).toLocaleDateString()}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    ` : '<p class="text-muted">No SIM registrations yet</p>';
+                    
+                    document.getElementById('recentSims').innerHTML = recentHtml;
+                }
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+            }
+        }
+
+        async function loadQRCode() {
+            try {
+                const response = await fetch('/user/qr-status');
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    if (data.active_qr) {
+                        document.getElementById('qrDisplay').innerHTML = `
+                            <div class="qr-container">
+                                <h3>Your Active QR Code</h3>
+                                <img src="/static/qr_codes/${data.active_qr.qr_code}.png" alt="QR Code" style="max-width: 300px;">
+                                <p class="qr-status">Status: <strong style="color: var(--success);">ACTIVE - Ready to use</strong></p>
+                                <p class="text-muted">Generated: ${new Date(data.active_qr.created_at).toLocaleString()}</p>
+                                <p class="mt-2">Show this QR code to an agent to register your SIM</p>
+                            </div>
+                        `;
+                    } else {
+                        document.getElementById('qrDisplay').innerHTML = `
+                            <div class="qr-container">
+                                <p class="text-muted">No active QR code</p>
+                                <button onclick="generateQR()" class="btn btn-primary mt-2">Generate QR Code</button>
+                            </div>
+                        `;
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading QR:', error);
+                document.getElementById('qrDisplay').innerHTML = '<p class="alert alert-danger">Error loading QR code</p>';
+            }
+        }
+
+        async function loadSimHistory() {
+            try {
+                const response = await fetch('/user/sim-history?per_page=50');
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    const historyHtml = data.sim_history.length > 0 ? `
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Network</th>
+                                    <th>SIM Serial</th>
+                                    <th>Status</th>
+                                    <th>Agent</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${data.sim_history.map(sim => `
+                                    <tr>
+                                        <td>${sim.network}</td>
+                                        <td><code>${sim.sim_serial.slice(0, 6)}...${sim.sim_serial.slice(-4)}</code></td>
+                                        <td><span class="badge badge-${sim.status.toLowerCase()}">${sim.status}</span></td>
+                                        <td>${sim.agent}</td>
+                                        <td>${new Date(sim.created_at).toLocaleDateString()}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    ` : '<p class="text-muted">No SIM history</p>';
+                    
+                    document.getElementById('simHistory').innerHTML = historyHtml;
+                }
+            } catch (error) {
+                console.error('Error loading history:', error);
+            }
+        }
+
+        async function loadNotifications() {
+            try {
+                const response = await fetch('/user/notifications');
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    const notifHtml = data.notifications.length > 0 ? data.notifications.map(notif => `
+                        <div class="alert alert-${notif.type}">
+                            <div class="flex-between w-full">
+                                <div>
+                                    <strong>${notif.title}</strong>
+                                    <p>${notif.message}</p>
+                                </div>
+                                ${!notif.read ? `<button onclick="markRead(${notif.id})" class="btn btn-sm btn-secondary">Mark Read</button>` : ''}
+                            </div>
+                        </div>
+                    `).join('') : '<p class="text-muted">No notifications</p>';
+                    
+                    document.getElementById('notificationsList').innerHTML = notifHtml;
+                }
+            } catch (error) {
+                console.error('Error loading notifications:', error);
+            }
+        }
+
+        async function generateQR() {
+            try {
+                const response = await fetch('/user/pre_register', { method: 'POST' });
+                if (response.ok) {
+                    alert('QR Code generated successfully!');
+                    loadQRCode();
+                } else {
+                    const data = await response.json();
+                    alert(data.message || data.error);
+                }
+            } catch (error) {
+                alert('Error generating QR: ' + error.message);
+            }
+        }
+
+        async function markRead(notifId) {
+            try {
+                await fetch(`/user/notifications/${notifId}/read`, { method: 'PATCH' });
+                loadNotifications();
+            } catch (error) {
+                console.error('Error marking notification:', error);
+            }
+        }
+
+        async function logout() {
+            try {
+                const response = await fetch('/auth/logout', { method: 'POST' });
+                if (response.ok) {
+                    window.location.href = '/';
+                }
+            } catch (error) {
+                console.error('Error logging out:', error);
+            }
+        }
+    </script>
+</body>
+</html>

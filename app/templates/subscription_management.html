@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subscription Management - SIM Registration</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav>
+        <div class="container">
+            <div class="flex-between">
+                <div class="logo">🔷 SIM Registry - Agent</div>
+                <div class="nav-links">
+                    <span id="userGreeting" class="text-muted"></span>
+                    <button onclick="logout()" class="btn btn-danger btn-sm">Logout</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="page-container">
+        <div class="container">
+            <!-- Header -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <div>
+                        <h1 class="card-title">Subscription Management</h1>
+                        <p class="text-muted">Manage your agent subscription and payment information</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Current Subscription -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h3 class="card-title">Current Subscription</h3>
+                </div>
+                <div class="card-body">
+                    <div id="currentSubscription" style="min-height: 200px;">
+                        <div class="loading">
+                            <div class="spinner"></div>
+                            Loading subscription...
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Available Plans -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h3 class="card-title">Available Plans</h3>
+                </div>
+                <div class="card-body">
+                    <div id="plansGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem;">
+                        <div class="loading">
+                            <div class="spinner"></div>
+                            Loading plans...
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment History -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Payment History</h3>
+                </div>
+                <div class="card-body">
+                    <div id="paymentHistory">
+                        <div class="loading">
+                            <div class="spinner"></div>
+                            Loading payments...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            loadUserInfo();
+            loadCurrentSubscription();
+            loadAvailablePlans();
+            loadPaymentHistory();
+        });
+
+        async function loadUserInfo() {
+            try {
+                const response = await fetch('/auth/user-info');
+                if (response.ok) {
+                    const data = await response.json();
+                    document.getElementById('userGreeting').textContent = `${data.full_name}`;
+                }
+            } catch (error) {
+                console.error('Error loading user info:', error);
+            }
+        }
+
+        async function loadCurrentSubscription() {
+            try {
+                const response = await fetch('/subscription/current');
+                if (response.ok) {
+                    const data = await response.json();
+                    const sub = data.subscription;
+                    
+                    const html = `
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+                            <div>
+                                <p><strong>Plan Type:</strong> ${sub.plan_type}</p>
+                                <p><strong>Status:</strong> <span class="badge badge-${sub.status.toLowerCase()}">${sub.status}</span></p>
+                                <p><strong>SIMs Used:</strong> ${sub.sims_used}/${sub.sims_limit}</p>
+                                <p><strong>Price per SIM:</strong> ${sub.price_per_sim} (if applicable)</p>
+                            </div>
+                            <div>
+                                <p><strong>Start Date:</strong> ${new Date(sub.start_date).toLocaleDateString()}</p>
+                                <p><strong>End Date:</strong> ${new Date(sub.end_date).toLocaleDateString()}</p>
+                                <p><strong>Status:</strong> ${data.is_expired ? 'Expired' : 'Active'}</p>
+                                <p><strong>Can Register:</strong> ${data.can_register ? 'Yes ✓' : 'No ✗'}</p>
+                            </div>
+                        </div>
+                        <div style="margin-top: 2rem;">
+                            <button onclick="showRenewForm('${sub.plan_type}')" class="btn btn-primary">Renew Subscription</button>
+                            <button onclick="cancelSubscription()" class="btn btn-danger">Cancel Subscription</button>
+                        </div>
+                    `;
+                    document.getElementById('currentSubscription').innerHTML = html;
+                } else if (response.status === 404) {
+                    document.getElementById('currentSubscription').innerHTML = `
+                        <div>
+                            <p class="text-muted">No active subscription. Choose a plan below to get started.</p>
+                            <p style="color: var(--danger); font-size: 0.9rem;">Without a subscription, you cannot register SIMs.</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error loading subscription:', error);
+            }
+        }
+
+        async function loadAvailablePlans() {
+            try {
+                const response = await fetch('/subscription/plans');
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    const plansHTML = data.plans.map(plan => `
+                        <div class="card" style="border-left: 4px solid var(--primary); padding: 1.5rem;">
+                            <h3 style="color: var(--primary); margin-top: 0;">${plan.plan_type}</h3>
+                            <div style="margin: 1rem 0;">
+                                <p><strong style="font-size: 1.5rem; color: var(--success);">${plan.monthly_limit}</strong> SIMs/month</p>
+                                <p class="text-muted">Up to ${plan.monthly_limit} SIM registrations per billing cycle</p>
+                            </div>
+                            <div style="background: rgba(255,255,255,0.05); padding: 1rem; border-radius: 6px; margin: 1rem 0;">
+                                <p><strong>Pricing:</strong></p>
+                                <p>${plan.price_per_month > 0 ? plan.price_per_month + ' per month' : 'Free'}</p>
+                                ${plan.price_per_sim > 0 ? `<p>+ ${plan.price_per_sim} per SIM</p>` : ''}
+                            </div>
+                            <button onclick="upgradePlan('${plan.plan_type}')" class="btn btn-success w-full">Choose Plan</button>
+                        </div>
+                    `).join('');
+                    
+                    document.getElementById('plansGrid').innerHTML = plansHTML;
+                }
+            } catch (error) {
+                console.error('Error loading plans:', error);
+            }
+        }
+
+        async function loadPaymentHistory() {
+            try {
+                const response = await fetch('/payment/history?per_page=20');
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    const html = data.payments.length > 0 ? `
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Type</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${data.payments.map(p => `
+                                    <tr>
+                                        <td>${p.payment_type}</td>
+                                        <td><strong>${p.amount}</strong></td>
+                                        <td><span class="badge badge-${p.status.toLowerCase()}">${p.status}</span></td>
+                                        <td>${new Date(p.created_at).toLocaleDateString()}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    ` : '<p class="text-muted">No payment history</p>';
+                    
+                    document.getElementById('paymentHistory').innerHTML = html;
+                }
+            } catch (error) {
+                console.error('Error loading payment history:', error);
+            }
+        }
+
+        async function upgradePlan(planType) {
+            if (confirm(`Upgrade to ${planType} plan?`)) {
+                try {
+                    const response = await fetch('/subscription/upgrade', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ plan_type: planType })
+                    });
+
+                    const data = await response.json();
+
+                    if (response.ok) {
+                        alert(`Successfully upgraded to ${planType} plan!\nAmount charged: ${data.amount_charged}`);
+                        loadCurrentSubscription();
+                        loadPaymentHistory();
+                    } else {
+                        alert(`Error: ${data.error}`);
+                    }
+                } catch (error) {
+                    alert('Error upgrading plan: ' + error.message);
+                }
+            }
+        }
+
+        async function cancelSubscription() {
+            if (confirm('Are you sure you want to cancel your subscription? You will not be able to register SIMs.')) {
+                try {
+                    const response = await fetch('/subscription/cancel', { method: 'POST' });
+                    const data = await response.json();
+
+                    if (response.ok) {
+                        alert('Subscription cancelled');
+                        loadCurrentSubscription();
+                    } else {
+                        alert(`Error: ${data.error}`);
+                    }
+                } catch (error) {
+                    alert('Error cancelling subscription: ' + error.message);
+                }
+            }
+        }
+
+        async function logout() {
+            try {
+                const response = await fetch('/auth/logout', { method: 'POST' });
+                if (response.ok) {
+                    window.location.href = '/';
+                }
+            } catch (error) {
+                console.error('Error logging out:', error);
+            }
+        }
+    </script>
+</body>
+</html>
